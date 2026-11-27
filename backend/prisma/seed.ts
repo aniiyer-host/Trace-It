@@ -567,7 +567,7 @@ async function assertConnectedToDemoDatabase(): Promise<void> {
 }
 
 async function assertNoPriorSuccessArtifacts(donationId: string): Promise<void> {
-  const [successEvents, receiptAttestations, retryQueueItem, emailOutboxEntries] =
+  const [successEvents, receiptAttestations, emailOutboxEntries] =
     await Promise.all([
       prisma.provenanceEvent.count({
         where: { entityId: donationId, eventType: "DONATION_SUCCESS" },
@@ -579,11 +579,10 @@ async function assertNoPriorSuccessArtifacts(donationId: string): Promise<void> 
           type: "RECEIPT",
         },
       }),
-      prisma.blockchainRetryQueue.findUnique({ where: { donationId } }),
       prisma.emailOutbox.count({ where: { donationId } }),
     ]);
 
-  if (successEvents || receiptAttestations || retryQueueItem || emailOutboxEntries) {
+  if (successEvents || receiptAttestations || emailOutboxEntries) {
     throw new DemoSeedError("An INITIATED demo donation has success artifacts; refusing to repair inconsistent history");
   }
 }
@@ -782,7 +781,7 @@ async function main(): Promise<void> {
     throw new DemoSeedError("The demo donation did not reach its expected simulated SUCCESS state");
   }
 
-  const [successEvents, receiptAttestations, retryQueueItem, emailOutboxEntries, finalCampaign] =
+  const [successEvents, receiptAttestations, emailOutboxEntries, finalCampaign] =
     await Promise.all([
       prisma.provenanceEvent.findMany({
         where: { entityId: donation.id, eventType: "DONATION_SUCCESS" },
@@ -795,7 +794,6 @@ async function main(): Promise<void> {
           type: "RECEIPT",
         },
       }),
-      prisma.blockchainRetryQueue.findUnique({ where: { donationId: donation.id } }),
       prisma.emailOutbox.count({ where: { donationId: donation.id } }),
       prisma.campaign.findUnique({
         where: { id: campaign.id },
@@ -816,12 +814,8 @@ async function main(): Promise<void> {
   if (receiptAttestations !== 1) {
     throw new DemoSeedError("The demo donation must have exactly one receipt attestation");
   }
-  if (
-    !retryQueueItem ||
-    retryQueueItem.operationType !== "RECORD_DONATION" ||
-    emailOutboxEntries !== 0
-  ) {
-    throw new DemoSeedError("The demo donation has inconsistent or unexpected queued side effects");
+  if (emailOutboxEntries !== 0) {
+    throw new DemoSeedError("The placeholder demo recipient unexpectedly has a queued email notification");
   }
   if (!finalCampaign || finalCampaign.raisedAmount.lessThan(DEMO_DONATION_AMOUNT)) {
     throw new DemoSeedError("The campaign raised amount does not include the demo donation");

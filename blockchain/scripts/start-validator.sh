@@ -21,44 +21,35 @@ if [ ! -f "$WALLET_PATH" ]; then
   exit 1
 fi
 
-# Create lock directory safely (atomic operation)
-if mkdir "$LOCK_DIR" 2>/dev/null; then
-  # Successfully acquired lock
-  :
-else
-  # Check if another process holds the lock
-  if [ -f "$LOCK_FILE" ]; then
-    OTHER_PID=$(cat "$LOCK_FILE")
-    # Verify if the process is actually running and is our validator
-    if ps -p "$OTHER_PID" >/dev/null 2>&1; then
-      # Check if it's actually our validator by examining command line
-      if [ -n "$(ps -p "$OTHER_PID" -o command= 2>/dev/null)" ]; then
-        CMDLINE=$(ps -p "$OTHER_PID" -o command= 2>/dev/null || true)
-        if [[ "$CMDLINE" == *"solana-test-validator"* && "$CMDLINE" == *"--ledger $LEDGER"* ]]; then
-          echo "Validator is already running (PID: $OTHER_PID)"
-          exit 0
-        fi
+# Acquire the lock, stopping only a previous validator using this test ledger.
+if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+  if [ ! -f "$LOCK_FILE" ]; then
+    echo "Validator startup is already in progress; refusing to race it."
+    exit 1
+  fi
+
+  EXISTING_PID=$(cat "$LOCK_FILE")
+  EXISTING_CMDLINE=$(ps -p "$EXISTING_PID" -o command= 2>/dev/null || true)
+  if [[ "$EXISTING_CMDLINE" == *"solana-test-validator"* && "$EXISTING_CMDLINE" == *"--ledger $LEDGER"* ]]; then
+    echo "Stopping existing validator (PID: $EXISTING_PID) before resetting its ledger."
+    kill "$EXISTING_PID" 2>/dev/null || true
+    for _ in $(seq 1 20); do
+      if ! ps -p "$EXISTING_PID" >/dev/null 2>&1; then
+        break
       fi
-    fi
-    # If we get here, the lock is stale - remove it and try to acquire
-    rm -rf "$LOCK_DIR"
-    if mkdir "$LOCK_DIR" 2>/dev/null; then
-      # Lock acquired
-      :
-    else
-      echo "Failed to acquire lock after cleaning stale lock"
-      exit 1
+      sleep 0.5
+    done
+    if ps -p "$EXISTING_PID" >/dev/null 2>&1; then
+      kill -9 "$EXISTING_PID" 2>/dev/null || true
     fi
   else
-    # No PID file but directory exists - edge case
-    rm -rf "$LOCK_DIR"
-    if mkdir "$LOCK_DIR" 2>/dev/null; then
-      # Lock acquired
-      :
-    else
-      echo "Failed to acquire lock"
-      exit 1
-    fi
+    echo "Removing stale validator lock."
+  fi
+
+  rm -rf "$LOCK_DIR"
+  if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+    echo "Failed to acquire validator startup lock."
+    exit 1
   fi
 fi
 
@@ -77,31 +68,6 @@ if [ ! -f "$SO_PATH" ] || [ ! -f "$ANCHOR_SO_PATH" ]; then
   echo "  $SO_PATH"
   echo "  $ANCHOR_SO_PATH"
   exit 1
-fi
-
-# Kill any existing validator that matches our exact configuration
-if [ -f "$LOCK_FILE" ]; then
-  EXISTING_PID=$(cat "$LOCK_FILE")
-  if ps -p "$EXISTING_PID" >/dev/null 2>&1; then
-    if [ -n "$(ps -p "$EXISTING_PID" -o command= 2>/dev/null)" ]; then
-      EXISTING_CMDLINE=$(ps -p "$EXISTING_PID" -o command= 2>/dev/null || true)
-      if [[ "$EXISTING_CMDLINE" == *"solana-test-validator"* && "$EXISTING_CMDLINE" == *"--ledger $LEDGER"* ]]; then
-        echo "Stopping existing validator (PID: $EXISTING_PID)"
-        kill "$EXISTING_PID" 2>/dev/null || true
-        # Wait for process to terminate
-        for i in $(seq 1 10); do
-          if ! ps -p "$EXISTING_PID" >/dev/null 2>&1; then
-            break
-          fi
-          sleep 0.5
-        done
-        # Force kill if still running
-        if ps -p "$EXISTING_PID" >/dev/null 2>&1; then
-          kill -9 "$EXISTING_PID" 2>/dev/null || true
-        fi
-      fi
-    fi
-  fi
 fi
 
 # Clean up any old log
@@ -125,6 +91,13 @@ echo "Validator PID: $VALIDATOR_PID"
 # Wait until RPC is healthy with exponential backoff
 echo "Waiting for validator to start..."
 for i in $(seq 1 30); do
+  if ! kill -0 "$VALIDATOR_PID" 2>/dev/null; then
+    echo "Validator process exited before becoming healthy. Log:"
+    cat "$LOG"
+    rm -rf "$LOCK_DIR"
+    exit 1
+  fi
+
   if curl -sf -X POST http://127.0.0.1:8899 \
       -H "Content-Type: application/json" \
       -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' | grep -q '"ok"'; then

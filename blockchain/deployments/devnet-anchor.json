@@ -116,12 +116,12 @@
   },
   "pendingUpgrade": {
     "status": "OPTIONAL_UNDEPLOYED_CANDIDATE",
-    "binarySha256": "360f16ce7b43cfbb8483e4c7728871e755ad6ac1e3ab97fac4504b2f2790aa57",
-    "binaryBytes": 252560,
-    "idlSha256": "42b37eb7d1826171df9ca9e688f5a7985a539ff058f6c608b6b3d91af37e0b8f",
+    "binarySha256": "fdd0b83d34ae4a24cc305592ccef27ff1bb58be24589217a731a4f6bb7c20612",
+    "binaryBytes": 270440,
+    "idlSha256": "90644f7c3572167655e63ad6a355e16702775ebaeaba7983650cd5d036d86122",
     "existingProgramDataCodeCapacityBytes": 464272,
     "fitsExistingProgramDataCapacity": true,
-    "change": "Adds record_test_anchor and linked TestAnchorMarker PDA; existing AnchorRecord layout and PDA are unchanged.",
+    "change": "Adds record_anchor_v2 with AnchorRecordV2 nonce field, plus record_test_anchor and linked TestAnchorMarker PDA; existing AnchorRecord layout and PDA are unchanged.",
     "requiredForPhase5Smoke": false,
     "plannedSmokeTest": {
       "fixture": "multiple_events",

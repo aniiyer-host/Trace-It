@@ -143,6 +143,76 @@ export type TraceitAnchor = {
       ]
     },
     {
+      "name": "recordAnchorV2",
+      "accounts": [
+        {
+          "name": "config",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "anchorRecord",
+          "isMut": true,
+          "isSigner": false
+        },
+        {
+          "name": "authority",
+          "isMut": true,
+          "isSigner": true
+        },
+        {
+          "name": "systemProgram",
+          "isMut": false,
+          "isSigner": false
+        }
+      ],
+      "args": [
+        {
+          "name": "batchKey",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "auditRoot",
+          "type": {
+            "array": [
+              "u8",
+              64
+            ]
+          }
+        },
+        {
+          "name": "startSequence",
+          "type": "u64"
+        },
+        {
+          "name": "endSequence",
+          "type": "u64"
+        },
+        {
+          "name": "eventCount",
+          "type": "u32"
+        },
+        {
+          "name": "schemaVersion",
+          "type": "u16"
+        },
+        {
+          "name": "nonce",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "recordTestAnchor",
       "accounts": [
         {
@@ -274,6 +344,69 @@ export type TraceitAnchor = {
           {
             "name": "schemaVersion",
             "type": "u16"
+          },
+          {
+            "name": "authority",
+            "type": "publicKey"
+          },
+          {
+            "name": "anchoredAt",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "anchorRecordV2",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "batchKey",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "auditRoot",
+            "type": {
+              "array": [
+                "u8",
+                64
+              ]
+            }
+          },
+          {
+            "name": "startSequence",
+            "type": "u64"
+          },
+          {
+            "name": "endSequence",
+            "type": "u64"
+          },
+          {
+            "name": "eventCount",
+            "type": "u32"
+          },
+          {
+            "name": "schemaVersion",
+            "type": "u16"
+          },
+          {
+            "name": "nonce",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           },
           {
             "name": "authority",
@@ -520,6 +653,76 @@ export const IDL: TraceitAnchor = {
       ]
     },
     {
+      "name": "recordAnchorV2",
+      "accounts": [
+        {
+          "name": "config",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "anchorRecord",
+          "isMut": true,
+          "isSigner": false
+        },
+        {
+          "name": "authority",
+          "isMut": true,
+          "isSigner": true
+        },
+        {
+          "name": "systemProgram",
+          "isMut": false,
+          "isSigner": false
+        }
+      ],
+      "args": [
+        {
+          "name": "batchKey",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "auditRoot",
+          "type": {
+            "array": [
+              "u8",
+              64
+            ]
+          }
+        },
+        {
+          "name": "startSequence",
+          "type": "u64"
+        },
+        {
+          "name": "endSequence",
+          "type": "u64"
+        },
+        {
+          "name": "eventCount",
+          "type": "u32"
+        },
+        {
+          "name": "schemaVersion",
+          "type": "u16"
+        },
+        {
+          "name": "nonce",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "recordTestAnchor",
       "accounts": [
         {
@@ -651,6 +854,69 @@ export const IDL: TraceitAnchor = {
           {
             "name": "schemaVersion",
             "type": "u16"
+          },
+          {
+            "name": "authority",
+            "type": "publicKey"
+          },
+          {
+            "name": "anchoredAt",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "anchorRecordV2",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "batchKey",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "auditRoot",
+            "type": {
+              "array": [
+                "u8",
+                64
+              ]
+            }
+          },
+          {
+            "name": "startSequence",
+            "type": "u64"
+          },
+          {
+            "name": "endSequence",
+            "type": "u64"
+          },
+          {
+            "name": "eventCount",
+            "type": "u32"
+          },
+          {
+            "name": "schemaVersion",
+            "type": "u16"
+          },
+          {
+            "name": "nonce",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           },
           {
             "name": "authority",

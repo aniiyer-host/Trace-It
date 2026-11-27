@@ -278,32 +278,35 @@ export const generateAndStoreReceipt = async (
 
     // A batch signature is shown only when the exact donation success event,
     // its batch record, and its finalized Solana transaction all verify.
-    const [successEvent, allEvents] = await Promise.all([
-      prisma.provenanceEvent.findFirst({
-        where: { entityType: 'Donation', entityId: donation.id, eventType: 'DONATION_SUCCESS' },
-        orderBy: { id: 'asc' },
-        select: {
-          id: true, eventType: true, entityType: true, entityId: true, amountInr: true,
-          ngoId: true, campaignId: true, occurredAt: true, canonicalPayload: true,
-          payloadHash: true, previous_hash: true, chainHash: true, anchorBatchId: true,
-          anchorBatch: {
-            select: {
-              id: true, batchKey: true, auditRoot: true, startSequence: true,
-              endSequence: true, eventCount: true, schemaVersion: true, nonce: true, status: true,
-              solanaTxSignature: true, anchorPda: true,
-            },
+    const successEvent = await prisma.provenanceEvent.findFirst({
+      where: { entityType: 'Donation', entityId: donation.id, eventType: 'DONATION_SUCCESS' },
+      orderBy: { id: 'asc' },
+      select: {
+        id: true, eventType: true, entityType: true, entityId: true, amountInr: true,
+        ngoId: true, campaignId: true, occurredAt: true, canonicalPayload: true,
+        payloadHash: true, previous_hash: true, chainHash: true, anchorBatchId: true,
+        anchorBatch: {
+          select: {
+            id: true, batchKey: true, auditRoot: true, startSequence: true,
+            endSequence: true, eventCount: true, schemaVersion: true, nonce: true, status: true,
+            solanaTxSignature: true, anchorPda: true,
           },
         },
-      }),
-      prisma.provenanceEvent.findMany({
-        orderBy: { id: 'asc' },
-        select: {
-          id: true, eventType: true, entityType: true, entityId: true, amountInr: true,
-          ngoId: true, campaignId: true, occurredAt: true, canonicalPayload: true,
-          payloadHash: true, previous_hash: true, chainHash: true, anchorBatchId: true,
-        },
-      }),
-    ]);
+      },
+    });
+    // Match the donor verification endpoint: check the global provenance prefix
+    // through this event's batch, rather than allowing later events to affect it.
+    const allEvents = successEvent?.anchorBatch
+      ? await prisma.provenanceEvent.findMany({
+          where: { id: { lte: successEvent.anchorBatch.endSequence } },
+          orderBy: { id: 'asc' },
+          select: {
+            id: true, eventType: true, entityType: true, entityId: true, amountInr: true,
+            ngoId: true, campaignId: true, occurredAt: true, canonicalPayload: true,
+            payloadHash: true, previous_hash: true, chainHash: true, anchorBatchId: true,
+          },
+        })
+      : [];
     let blockchainSignature: string | null = null;
     let blockchainExplorerUrl: string | null = null;
     if (successEvent?.anchorBatch && successEvent.anchorBatchId) {

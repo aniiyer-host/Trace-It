@@ -147,7 +147,7 @@ NO_DNA=1 npm test
 3. preloads both compiled programs at their configured local IDs;
 4. funds the local test wallet;
 5. runs all TypeScript integration and protocol tests;
-6. stops the validator afterward.
+6. stops the validator afterward, including when the build or tests fail or the run is interrupted.
 
 You do not need to start a validator separately. If a test is interrupted, clean up with:
 
